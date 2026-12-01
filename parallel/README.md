@@ -4,7 +4,7 @@ Documentation technique de la simulation et des benchmarks.
 
 ## Compilation et exécution
 
-Depuis la racine du projet, compiler et lancer la version séquentielle avec `g++`.
+Depuis la racine du projet, compiler et lancer la version séquentielle (code initiale sans aucune modification )avec `g++`.
 
 ```bash
 cd parallel
@@ -167,28 +167,6 @@ flowchart TD
 | `liberer_monde` | `src/monde.cpp` | Libère les îles, la matrice d'adjacence et le monde. |
 
 La version d'origine dans [`Sequentiel/`](../Sequentiel/) regroupe les mêmes opérations de démonstration dans `monde.cpp` avec `generation`, `creation_habitant`, `affichage_monde`, `affichage_ile`, `affichage_habitant` et `liberer_monde`. Son `main.cpp` enchaîne lecture, affichage et libération.
-
-## Complexité algorithmique
-
-On note `P` le nombre de rangs, `N` le nombre d'îles et `E` le nombre de ponts actifs. Pour le rang `r`, `N_r` est son nombre d'îles, `E_r` son nombre de ponts locaux ou incidents et `A_r` le nombre d'entrées dans ses listes de voisins. Un pont entre deux rangs figure dans les deux tableaux de ponts. Ainsi, la somme des `E_r` est au plus `2E` et celle des `A_r` aussi. `G_r` désigne le nombre de ghosts distincts et `V_r` le nombre de rangs voisins.
-
-Pour une île `i` de `h_i` habitants, on utilise `H_r = Σ h_i`, `Q_r = Σ h_i²` et `M_r = Σ h_i log(h_i + 1)`, avec des sommes sur les îles du rang. Les quantités `H`, `Q` et `M` sont les sommes sur tous les rangs. Le round robin équilibre le nombre d'îles à une unité près. Des populations différentes peuvent produire des charges `H_r` et `Q_r` inégales.
-
-Les accès aux tables de hachage sont supposés en temps constant en moyenne. Le travail global cumule les opérations locales. Le temps écoulé dépend aussi de la répartition de ce travail, des communications et des entrées-sorties.
-
-| Opération | Travail local par rang | Travail global | Mémoire supplémentaire |
-| --- | --- | --- | --- |
-| Gini | Pour une île, O(h_i²) avec les deux boucles. O(h_i) si la somme des revenus est nulle. Au plus O(N_r + Q_r) pour le rang. | O(N + Q) par passage sur toutes les îles. | O(1) par appel à `calculer_gini`, plus O(N_r) pour le tableau des valeurs du rang. |
-| Médiane | O(N_r + M_r) par échéance de cinq ans, sous l'hypothèse d'un `qsort` en O(h_i log h_i). | O(N + M) par échéance. | O(h_i) pour la copie des revenus. Une seule copie d'île est traitée à la fois sur chaque rang, hors espace interne de `qsort`. |
-| Règles annuelles ordinaires | O(N_r + H_r + Q_r + A_r) au pire pour le vieillissement, les revenus, les décès, le Gini et la recherche d'une voisine plus inégalitaire. | O(N + H + Q + E) par année, hors échange des Gini et échéances de cinq et dix ans. | O(N_r + max h_i) sur le rang pour les valeurs des îles et le tableau temporaire des nouveaux majeurs. |
-| Partitionnement round robin | O(1) pour `rang_round_robin` par île. Le root lit et prépare tous les blocs en O(N + E + P). Chaque rang crée ensuite ses îles et habitants en O(N_r + H_r). | O(N + E + P + H) au démarrage, hors coût des collectives. | O(N + E + P) pour la préparation sur le root, puis O(N_r + H_r + E_r) pour le monde du rang et ses listes et tampons à la réception. |
-| Ponts et ghosts | Construire les listes et les ghosts coûte O(N_r + E_r). Un échange avec des ghosts coûte au pire O(P + G_r + V_r × (N_r + A_r)) pour préparer et lire les messages. Sans ghost, la fonction revient en O(1). | O(N + E) pour la construction, puis la somme des coûts locaux pour chaque échange. | O(P + E_r + G_r) pour les tampons et requêtes d'un échange. Les tableaux de ponts et de ghosts gardent leur capacité initiale après compactage. |
-| Fermetures de ponts | O(E_r + C_r × Δ_r), où `C_r` est le nombre de ponts fermés sur le rang et `Δ_r` le degré maximal d'une île locale. Retirer un lien peut nécessiter une recherche puis un décalage. Après une fermeture, le nettoyage des ghosts coûte O(N_r + A_r + G_r). | Somme des coûts locaux. Chaque pont distant en conflit déclenche un échange d'un entier par extrémité. | O(G_r) pour marquer les ghosts à conserver. Les ponts et les listes sont compactés sur place. |
-| K-means distribué | Préparer les caractéristiques coûte O(N_r + H_r + Q_r), puis les normaliser coûte O(N_r × d). Pour `k` centres et `d` caractéristiques, l'initialisation coûte O(k × (N_r + d)), les `T` itérations coûtent O(T × (N_r × k × d + k × d)) et le classement coûte O(k² + N_r). | O(N + H + Q) pour les caractéristiques, O(N × d) pour la normalisation et O(k × (N + P × d)) pour l'initialisation. Les itérations coûtent O(T × (N × k × d + P × k × d)), puis le classement O(P × k² + N). | O(N_r × d + N_r + k × d) pour les caractéristiques, les affectations et les centres, hors tampon d'écriture. |
-
-Pour les ghosts, le rang parcourt ses listes pour chaque rang voisin et envoie un message groupé par destination. Chaque couple île locale–rang destinataire est envoyé une seule fois, sous la forme de deux `double`.
-
-Pour K-means, `d = 3` et `k ≤ 3`. La normalisation fait un `MPI_Allreduce` de 7 `double`. Chaque centre initial demande une réduction `MPI_MINLOC` et une diffusion. Chaque itération fait un `MPI_Allreduce` de 13 `double`, quelle que soit la quantité d'îles du rang. `T` dépend de la stabilisation des affectations. Les coûts des collectives dépendent de l'implémentation MPI et du placement des rangs.
 
 ## Fichiers de sortie
 

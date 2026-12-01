@@ -553,35 +553,36 @@ void ecrire_repartition(const pseudoMonde* monde, const liste_voisins* listes,
         nb_habitants += monde->liste_iles[i]->nb_hab;
     }
 
-    std::ostringstream sortie;
-    sortie << "Rang : " << rang << '\n'
-           << "Îles locales : " << monde->nb_iles << '\n'
-           << "Habitants du rang : " << nb_habitants << '\n';
+    std::string sortie;
+    sortie += "Rang : " + std::to_string(rang) + '\n';
+    sortie += "Îles locales : " + std::to_string(monde->nb_iles) + '\n';
+    sortie += "Habitants du rang : " + std::to_string(nb_habitants) + '\n';
 
     // Décrire les îles locales avant la première année de simulation.
     for (int i = 0; i < monde->nb_iles; ++i) {
         const ile* une_ile = monde->liste_iles[i];
-        sortie << "\nÎle " << une_ile->num << " (" << une_ile->nom << ")\n"
-               << "Inflation (%) : " << une_ile->inflation << '\n'
-               << "Voisins : " << listes[i].nombre << '\n';
+        sortie += "\nÎle " + std::to_string(une_ile->num) + " (" + une_ile->nom + ")\n";
+        sortie += "Inflation (%) : " + std::to_string(une_ile->inflation) + '\n';
+        sortie += "Voisins : " + std::to_string(listes[i].nombre) + '\n';
 
         // Indiquer le numéro et le rang de chaque île reliée au départ.
         for (int j = 0; j < listes[i].nombre; ++j) {
             const voisin& v = listes[i].voisins[j];
-            sortie << "  Île " << v.num << ", rang " << v.rang << '\n';
+            sortie += "  Île " + std::to_string(v.num) + ", rang " + std::to_string(v.rang) + '\n';
         }
 
-        sortie << "Habitants : " << une_ile->nb_hab << '\n';
+        sortie += "Habitants : " + std::to_string(une_ile->nb_hab) + '\n';
         // Écrire l'âge et le revenu initiaux de chaque habitant.
         for (int j = 0; j < une_ile->nb_hab; ++j) {
             const habitant* h = une_ile->liste_hab[j];
-            sortie << "  " << h->nom << '\t' << h->age << " ans\t"
-                   << h->revenu << '\n';
+            sortie += "  ";
+            sortie += h->nom;
+            sortie += '\t' + std::to_string(h->age) + " ans\t" + std::to_string(h->revenu) + '\n';
         }
     }
 
-    sortie << '\n';
-    std::string texte = sortie.str();
+    sortie += '\n';
+    std::string texte = sortie;
     if (texte.size() > INT_MAX) {
         MPI_Abort(MPI_COMM_WORLD, LOG_ERROR);
     }
